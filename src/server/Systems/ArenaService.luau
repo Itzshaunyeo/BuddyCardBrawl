@@ -328,6 +328,15 @@ local function spawnShown(record: Record, card: any, side: number, ref: string):
 		return nil
 	end
 	local model = if ref == "Gear" then ModelFactory.gear(def) else ModelFactory.monster(def)
+	if ref ~= "Gear" then
+		-- Keep every monster inside its own slot so neighbours never overlap.
+		local _, size = model:GetBoundingBox()
+		local widest = math.max(size.X, size.Z)
+		local room = ArenaBuilder.LAYOUT.padSpacing - 2
+		if widest > room then
+			model:ScaleTo(model:GetScale() * room / widest)
+		end
+	end
 	model:SetAttribute("Clasher", side)
 	model:SetAttribute("FieldRef", ref)
 	model:SetAttribute("CardId", card.cardId)

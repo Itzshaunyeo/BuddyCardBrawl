@@ -43,26 +43,26 @@ local ArenaBuilder = {}
 
 -- Distances in studs. Change these to resize the arena.
 local LAYOUT = table.freeze({
-	podiumDistance = 36, -- centre of the arena to each podium
+	podiumDistance = 58, -- centre of the arena to each podium
 	podiumHeight = 10, -- the Clashers stand this high above the floor
-	padForward = 20, -- podium to the row of monster pads
-	padSpacing = 16, -- gap between Left, Center and Right pads
-	padSize = 11,
-	gearSide = 10, -- the Gear stand is this far to the Clasher's right
+	padForward = 28, -- podium to the row of monster pads
+	padSpacing = 28, -- gap between Left, Center and Right pads (monsters are shrunk to fit inside this)
+	padSize = 15,
+	gearSide = 13, -- the Gear stand is this far to the Clasher's right
 	gearHeight = 11,
-	stageWidth = 76,
-	stageLength = 100,
-	cameraBack = 14, -- the normal camera sits this far behind the Clasher...
-	cameraUp = 24, -- ...and this high above the floor
+	stageWidth = 116,
+	stageLength = 156,
+	cameraBack = 18, -- the normal camera sits this far behind the Clasher...
+	cameraUp = 30, -- ...and this high above the floor
 
 	-- The colosseum around the stage
-	wallRadius = 72, -- inner wall (edge of the moat)
-	segments = 40, -- pieces around the circle
-	tiers = 7, -- rows of seats
+	wallRadius = 108, -- inner wall (edge of the moat)
+	segments = 60, -- pieces around the circle
+	tiers = 9, -- rows of seats
 	tierDepth = 4,
 	tierRise = 3.4,
-	gateHalfAngle = 12, -- degrees either side of each gate left open for the gatehouse
-	outerHeight = 46,
+	gateHalfAngle = 9, -- degrees either side of each gate left open for the gatehouse
+	outerHeight = 60,
 })
 ArenaBuilder.LAYOUT = LAYOUT
 
@@ -490,6 +490,109 @@ local function buildColosseum(arena: Model, origin: CFrame)
 	buildGatehouse(arena, origin, 0, 2) -- behind Clasher 2
 end
 
+-- Extra detail ------------------------------------------------------------------------------------
+
+-- A giant stone guardian rising out of the moat: a warrior resting both hands on a sword,
+-- with glowing eyes in its side's colour.
+local function buildStatue(arena: Model, origin: CFrame, angle: number, color: Color3)
+	local statue = Instance.new("Model")
+	statue.Name = "GuardianStatue"
+	statue.Parent = arena
+	local base = onCircle(origin, angle, LAYOUT.wallRadius - 7, -6) -- facing the centre
+	local marble = Color3.fromRGB(214, 206, 190)
+	part(statue, "Plinth", Vector3.new(12, 10, 12), base * CFrame.new(0, 5, 0), STONE_DARK, Enum.Material.Slate)
+	deco(statue, "PlinthTrim", Vector3.new(13, 1.2, 13), base * CFrame.new(0, 10.2, 0), GOLD, Enum.Material.Metal)
+	deco(statue, "PlinthRune", Vector3.new(6, 0.6, 0.3), base * CFrame.new(0, 6, -6.1), color, Enum.Material.Neon)
+	local feet = base * CFrame.new(0, 10.8, 0)
+	for _, x in { -1, 1 } do
+		deco(statue, "Leg", Vector3.new(2.6, 9, 3), feet * CFrame.new(x * 1.8, 4.5, 0), marble, Enum.Material.Marble)
+		deco(statue, "Greave", Vector3.new(2.9, 3, 3.3), feet * CFrame.new(x * 1.8, 1.5, -0.1), STONE, Enum.Material.Slate)
+	end
+	deco(statue, "Skirt", Vector3.new(6.6, 3, 4), feet * CFrame.new(0, 9.5, 0), STONE, Enum.Material.Slate)
+	deco(statue, "Torso", Vector3.new(7, 7, 4.2), feet * CFrame.new(0, 14.5, 0), marble, Enum.Material.Marble)
+	deco(statue, "Breastplate", Vector3.new(6, 5, 0.6), feet * CFrame.new(0, 15, -2.2), STONE, Enum.Material.Slate)
+	local gem = deco(statue, "ChestGem", Vector3.new(1.4, 1.4, 0.6), feet * CFrame.new(0, 15.5, -2.6) * CFrame.Angles(0, 0, math.rad(45)), color, Enum.Material.Neon)
+	light(gem, color, 16, 1)
+	for _, x in { -1, 1 } do
+		deco(statue, "Pauldron", Vector3.new(3.6, 2.4, 4.6), feet * CFrame.new(x * 4.6, 17.6, 0) * CFrame.Angles(0, 0, math.rad(x * -15)), STONE, Enum.Material.Slate)
+		deco(statue, "Arm", Vector3.new(2.2, 6, 2.4), feet * CFrame.new(x * 4.4, 14, -1.2) * CFrame.Angles(math.rad(25), 0, math.rad(x * 12)), marble, Enum.Material.Marble)
+	end
+	-- The sword, point down, hands on the pommel.
+	deco(statue, "Hands", Vector3.new(3.6, 1.8, 2), feet * CFrame.new(0, 11.6, -3.4), marble, Enum.Material.Marble)
+	deco(statue, "Guard", Vector3.new(6, 0.8, 1), feet * CFrame.new(0, 10.4, -3.4), GOLD, Enum.Material.Metal)
+	deco(statue, "Blade", Vector3.new(1.4, 10, 0.5), feet * CFrame.new(0, 5, -3.4), Color3.fromRGB(190, 196, 206), Enum.Material.Metal)
+	deco(statue, "BladeRune", Vector3.new(0.4, 8, 0.55), feet * CFrame.new(0, 5, -3.45), color, Enum.Material.Neon)
+	deco(statue, "Pommel", Vector3.new(1.2, 1.2, 1.2), feet * CFrame.new(0, 12.9, -3.4), GOLD, Enum.Material.Metal)
+	-- Head with a crested helm and glowing eyes.
+	deco(statue, "Head", Vector3.new(3.4, 3.6, 3.4), feet * CFrame.new(0, 20, 0), marble, Enum.Material.Marble)
+	deco(statue, "Helm", Vector3.new(3.8, 2, 3.8), feet * CFrame.new(0, 21.4, 0), STONE, Enum.Material.Slate)
+	deco(statue, "Crest", Vector3.new(0.8, 2.6, 4.6), feet * CFrame.new(0, 23.4, 0.4), color, Enum.Material.Fabric)
+	for _, x in { -1, 1 } do
+		deco(statue, "Eye", Vector3.new(0.9, 0.35, 0.2), feet * CFrame.new(x * 0.75, 20.3, -1.75), color, Enum.Material.Neon)
+		deco(statue, "Wing", Vector3.new(0.4, 3, 2.4), feet * CFrame.new(x * 2.1, 22, 0.4) * CFrame.Angles(0, 0, math.rad(x * -25)), GOLD, Enum.Material.Metal)
+	end
+	brazier(statue, base * CFrame.new(-7.5, 10, -2), 2, true)
+	brazier(statue, base * CFrame.new(7.5, 10, -2), 2, false)
+end
+
+-- Flags on poles along the top of the outer wall.
+local function buildFlags(arena: Model, origin: CFrame)
+	local flags = Instance.new("Model")
+	flags.Name = "Flags"
+	flags.Parent = arena
+	local n = LAYOUT.segments
+	local tiers = LAYOUT.tiers * LAYOUT.tierDepth
+	local radius = LAYOUT.wallRadius + 6 + tiers
+	for k = 0, n - 1, 3 do
+		local angle = k * 2 * math.pi / n
+		if not nearGate(angle, 3) then
+			local at = onCircle(origin, angle, radius, LAYOUT.outerHeight + 1.6)
+			local half = if math.cos(angle) < 0 then 1 else 2
+			deco(flags, "Pole", Vector3.new(0.5, 12, 0.5), at * CFrame.new(0, 6, 0), IRON, Enum.Material.Metal)
+			local tip = deco(flags, "PoleTip", Vector3.new(0.9, 0.9, 0.9), at * CFrame.new(0, 12.3, 0), GOLD, Enum.Material.Neon)
+			tip.Shape = Enum.PartType.Ball
+			deco(flags, "Flag", Vector3.new(5, 3, 0.15), at * CFrame.new(2.7, 10, 0) * CFrame.Angles(0, math.rad(8), 0), if k % 2 == 0 then SIDE_COLORS[half] else GOLD, Enum.Material.Fabric)
+			deco(flags, "FlagTail", Vector3.new(1.6, 1.6, 0.15), at * CFrame.new(5.6, 10, 0.4) * CFrame.Angles(0, math.rad(14), math.rad(45)), if k % 2 == 0 then SIDE_COLORS[half] else GOLD, Enum.Material.Fabric)
+		end
+	end
+end
+
+-- Rune obelisks along both long sides of the stage, and wide steps up to it at the corners.
+local function buildStageDetail(arena: Model, origin: CFrame)
+	local detail = Instance.new("Model")
+	detail.Name = "StageDetail"
+	detail.Parent = arena
+	local w, l = LAYOUT.stageWidth, LAYOUT.stageLength
+	for _, x in { -1, 1 } do
+		for _, z in { -0.3, 0.3 } do
+			local at = origin * CFrame.new(x * (w / 2 - 4), 0, z * l)
+			local half = if z < 0 then 1 else 2
+			part(detail, "ObeliskBase", Vector3.new(5, 2, 5), at * CFrame.new(0, 1, 0), STONE_DARK, Enum.Material.Slate)
+			part(detail, "Obelisk", Vector3.new(3, 14, 3), at * CFrame.new(0, 9, 0), STONE, Enum.Material.Marble)
+			wedge(detail, "ObeliskTipA", Vector3.new(3, 3, 1.5), at * CFrame.new(0, 17.5, -0.75), STONE, Enum.Material.Marble)
+			wedge(detail, "ObeliskTipB", Vector3.new(3, 3, 1.5), at * CFrame.new(0, 17.5, 0.75) * CFrame.Angles(0, math.rad(180), 0), STONE, Enum.Material.Marble)
+			for i = 0, 3 do
+				deco(detail, "ObeliskRune", Vector3.new(3.1, 0.4, 3.1), at * CFrame.new(0, 4 + i * 3, 0), SIDE_COLORS[half], Enum.Material.Neon)
+			end
+			local gem = deco(detail, "ObeliskGem", Vector3.new(1.4, 1.4, 1.4), at * CFrame.new(0, 20, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0), SIDE_COLORS[half], Enum.Material.Neon)
+			light(gem, SIDE_COLORS[half], 20, 1.2)
+		end
+	end
+	-- A low carved border with a gold inlay running all the way around the stage top.
+	for _, x in { -1, 1 } do
+		deco(detail, "Inlay", Vector3.new(0.6, 0.12, l - 6), origin * CFrame.new(x * (w / 2 - 2.5), 0.06, 0), GOLD, Enum.Material.Neon)
+	end
+	for _, z in { -1, 1 } do
+		deco(detail, "Inlay", Vector3.new(w - 6, 0.12, 0.6), origin * CFrame.new(0, 0.06, z * (l / 2 - 2.5)), GOLD, Enum.Material.Neon)
+	end
+	-- Ring of rune stones around the centre emblem.
+	for i = 0, 11 do
+		local a = math.rad(i * 30)
+		local at = origin * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, 17)
+		deco(detail, "RuneStone", Vector3.new(2.4, 0.3, 1.2), at * CFrame.new(0, 0.15, 0), if i % 2 == 0 then STONE_DARK else GOLD, if i % 2 == 0 then Enum.Material.Slate else Enum.Material.Neon)
+	end
+end
+
 -- Each Clasher's end of the stage -----------------------------------------------------------------
 
 -- The frame for one Clasher's side: at their podium (floor level), looking at the opponent.
@@ -588,6 +691,12 @@ function ArenaBuilder.build(origin: CFrame, name: string): Model
 	buildStage(arena, origin)
 	buildMoatAndBridges(arena, origin)
 	buildColosseum(arena, origin)
+	buildStageDetail(arena, origin)
+	buildFlags(arena, origin)
+	for i = 0, 3 do
+		local angle = math.rad(45 + i * 90)
+		buildStatue(arena, origin, angle, SIDE_COLORS[if math.cos(angle) < 0 then 1 else 2])
+	end
 	for side = 1, 2 do
 		buildSide(arena, markers, origin, side)
 	end
