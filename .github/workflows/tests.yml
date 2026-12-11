@@ -1,0 +1,24 @@
+name: Rules tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lune-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install Lune and Rojo
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSL -o lune.zip https://github.com/lune-org/lune/releases/download/v0.10.4/lune-0.10.4-linux-x86_64.zip
+          curl -sSL -o rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.6.1/rojo-7.6.1-linux-x86_64.zip
+          unzip -q -o lune.zip -d "$HOME/.local/bin"
+          unzip -q -o rojo.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/lune" "$HOME/.local/bin/rojo"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Run the rules tests
+        run: lune run tests/lune/run
+      - name: Check the Rojo project builds
+        run: rojo build default.project.json -o build.rbxlx
