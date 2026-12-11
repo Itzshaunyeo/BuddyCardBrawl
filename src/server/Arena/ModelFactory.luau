@@ -33,8 +33,9 @@ local PALETTES: { [string]: Palette } = {
 	Generic = { main = Color3.fromRGB(122, 92, 172), trim = Color3.fromRGB(235, 235, 250), glow = Color3.fromRGB(255, 110, 200) },
 }
 
--- Model size by Weight: small monsters are small, Weight 3 towers over the arena.
-local SCALE_BY_WEIGHT = { [0] = 0.75, [1] = 1, [2] = 1.35, [3] = 1.8 }
+-- Model size by Weight: even small monsters are bigger than a Clasher, and
+-- Weight 3 towers over the arena.
+local SCALE_BY_WEIGHT = { [0] = 1.1, [1] = 1.5, [2] = 2, [3] = 2.6 }
 
 function ModelFactory.palette(realm: string?): Palette
 	return PALETTES[realm or "Generic"] or PALETTES.Generic

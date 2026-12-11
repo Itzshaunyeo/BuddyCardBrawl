@@ -31,17 +31,17 @@ local ArenaBuilder = {}
 
 -- Distances in studs. Change these to resize the arena.
 local LAYOUT = table.freeze({
-	podiumDistance = 44, -- centre of the arena to each podium
+	podiumDistance = 36, -- centre of the arena to each podium
 	podiumHeight = 10, -- the Clashers stand this high above the floor
-	padForward = 26, -- podium to the row of monster pads
-	padSpacing = 20, -- gap between Left, Center and Right pads
-	padSize = 13,
+	padForward = 20, -- podium to the row of monster pads
+	padSpacing = 16, -- gap between Left, Center and Right pads
+	padSize = 11,
 	gearSide = 10, -- the Gear stand is this far to the Clasher's right
 	gearHeight = 11,
-	floorWidth = 92,
-	floorLength = 118,
-	cameraBack = 22,
-	cameraUp = 28,
+	floorWidth = 76,
+	floorLength = 100,
+	cameraBack = 14, -- the camera sits this far behind the Clasher...
+	cameraUp = 24, -- ...and this high above the floor
 })
 ArenaBuilder.LAYOUT = LAYOUT
 
@@ -119,7 +119,7 @@ local function nameplate(parent: Instance, name: string, cf: CFrame, color: Colo
 	anchor.CanQuery = false
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Sign"
-	gui.Size = UDim2.fromScale(12, 3.2) -- in studs, so it shrinks with distance
+	gui.Size = UDim2.fromOffset(170, 48) -- fixed size on screen, so the near one is not huge
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = 400
@@ -170,16 +170,15 @@ local function buildSide(arena: Model, markers: Folder, origin: CFrame, side: nu
 
 	-- Podium the Clasher stands on, with steps down to the floor in front.
 	part(arena, `Podium{side}`, Vector3.new(14, h, 14), frame * CFrame.new(0, h / 2, 0), STONE)
-	part(arena, `PodiumTrim{side}`, Vector3.new(14.6, 0.6, 14.6), frame * CFrame.new(0, h - 0.2, 0), color, Enum.Material.Neon)
+	-- A glowing band around the podium's top edge (just below the top, so only the sides glow).
+	part(arena, `PodiumTrim{side}`, Vector3.new(14.6, 0.6, 14.6), frame * CFrame.new(0, h - 0.7, 0), color, Enum.Material.Neon)
 	for step = 1, 4 do
 		local height = h * (4 - step) / 4
 		if height > 0 then
-			part(arena, `Step{side}_{step}`, Vector3.new(8, height, 2.5), frame * CFrame.new(0, height / 2, -7 - (step - 1) * 2.5 - 1.25), STONE_DARK)
+			part(arena, `Step{side}_{step}`, Vector3.new(8, height, 1.8), frame * CFrame.new(0, height / 2, -7 - (step - 1) * 1.8 - 0.9), STONE_DARK)
 		end
 	end
-	-- Banner wall behind the podium.
-	part(arena, `BannerWall{side}`, Vector3.new(20, 22, 2), frame * CFrame.new(0, 11, 9), STONE_DARK)
-	part(arena, `Banner{side}`, Vector3.new(10, 16, 0.4), frame * CFrame.new(0, 12, 7.9), color, Enum.Material.Fabric)
+	-- Nothing tall goes behind the podium: the camera sits there.
 
 	-- Gear stand to the Clasher's right.
 	local gearX = LAYOUT.gearSide
@@ -197,7 +196,7 @@ local function buildSide(arena: Model, markers: Folder, origin: CFrame, side: nu
 
 	marker(markers, `Clasher{side}`, frame * CFrame.new(0, h, 0))
 	marker(markers, `Gear{side}`, frame * CFrame.new(gearX, LAYOUT.gearHeight, 0))
-	nameplate(markers, `Nameplate{side}`, frame * CFrame.new(0, h + 10, 0), color)
+	nameplate(markers, `Nameplate{side}`, frame * CFrame.new(0, h + 8, 0), color)
 
 	-- Camera: behind and above the podium, looking past the Clasher at the far side.
 	local camPos = (frame * CFrame.new(0, LAYOUT.cameraUp, LAYOUT.cameraBack)).Position
