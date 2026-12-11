@@ -17,7 +17,9 @@
 	StarterGui. Everything is rebuilt from each update the server sends.
 ]]
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -594,7 +596,7 @@ local function buildOverlays(root: Frame)
 	ui.gameOverReason = reason
 
 	-- Action menu
-	local menu = frame(root, "ActionMenu", UDim2.fromScale(0.79, 0.36), UDim2.fromScale(0.2, 0.4), COLORS.panelLight)
+	local menu = frame(root, "ActionMenu", UDim2.fromScale(0.26, 0.28), UDim2.fromScale(0.26, 0.44), COLORS.panelLight)
 	menu.ZIndex = 12
 	corner(menu, 10)
 	stroke(menu, COLORS.gold, 2)
@@ -629,7 +631,18 @@ local function build()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
 
+	-- Hide Roblox's player list and backpack so they do not cover the board.
+	pcall(function()
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	end)
+
 	local root = frame(gui, "Root", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), COLORS.background)
+	-- Keep the board below Roblox's top bar buttons (menu, chat).
+	local topInset = GuiService:GetGuiInset()
+	local rootPad = Instance.new("UIPadding")
+	rootPad.PaddingTop = UDim.new(0, math.max(topInset.Y, 36) + 4)
+	rootPad.Parent = root
 
 	-- Left: the board (78% of the width)
 	local board = frame(root, "Board", UDim2.fromScale(0, 0), UDim2.fromScale(0.78, 1), COLORS.background)
@@ -667,8 +680,22 @@ local function build()
 			sendAction({ type = "Pass" })
 		end
 	end)
+	-- Give up needs two clicks, so a stray click does not end the duel.
+	local confirmUntil = 0
 	ui.concedeButton = button(middle, "Concede", "Give up", UDim2.fromScale(0.915, 0.12), UDim2.fromScale(0.075, 0.76), function()
-		sendAction({ type = "Concede" })
+		if os.clock() < confirmUntil then
+			confirmUntil = 0
+			ui.concedeButton.Text = "Give up"
+			sendAction({ type = "Concede" })
+		else
+			confirmUntil = os.clock() + 3
+			ui.concedeButton.Text = "Sure?"
+			task.delay(3, function()
+				if os.clock() >= confirmUntil then
+					ui.concedeButton.Text = "Give up"
+				end
+			end)
+		end
 	end)
 	ui.concedeButton.BackgroundColor3 = COLORS.bad
 
