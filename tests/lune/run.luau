@@ -12,6 +12,7 @@ local M = {
 	CardDatabase = require("../../src/shared/Data/CardDatabase"),
 	Banners = require("../../src/shared/Data/Banners"),
 	StarterDecks = require("../../src/shared/Data/StarterDecks"),
+	CardModels = require("../../src/shared/Data/CardModels"),
 	Rng = require("../../src/shared/Rules/Rng"),
 	Board = require("../../src/shared/Rules/Board"),
 	Effects = require("../../src/shared/Rules/Effects"),
@@ -38,6 +39,7 @@ local specs = {
 	{ name = "Views", fn = require("../specs/Views.spec") },
 	{ name = "Simulation", fn = require("../specs/Simulation.spec") },
 	{ name = "Bot", fn = require("../specs/Bot.spec") },
+	{ name = "CardModels", fn = require("../specs/CardModels.spec") },
 }
 
 local started = os.clock()

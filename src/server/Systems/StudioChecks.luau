@@ -30,6 +30,7 @@ local function loadModules(): { [string]: any }
 		CardDatabase = require(Data:WaitForChild("CardDatabase")) :: any,
 		Banners = require(Data:WaitForChild("Banners")) :: any,
 		StarterDecks = require(Data:WaitForChild("StarterDecks")) :: any,
+		CardModels = require(Data:WaitForChild("CardModels")) :: any,
 		Rng = require(Rules:WaitForChild("Rng")) :: any,
 		Board = require(Rules:WaitForChild("Board")) :: any,
 		Effects = require(Rules:WaitForChild("Effects")) :: any,

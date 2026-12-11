@@ -35,6 +35,11 @@ The server owns everything that matters: every duel, every shuffle, every coin a
 | `ReplicatedStorage > Shared > Rules > Bot` | The practice opponent: picks from `Legal.actions` with a few simple habits | Step 3 |
 | `ServerScriptService > Server > Systems > MatchService` | Runs practice duels (player vs bot), checks every action, sends each update | Step 3 |
 | `StarterPlayer > StarterPlayerScripts > Client > DuelBoard` | The on-screen duel board, built by code | Step 3 |
+| `ServerScriptService > Server > Systems > ArenaService` | The 3D arena: builds one arena per duel, stands both Clashers on their podiums, spawns, moves and removes monster and Gear models to match the duel | Step 4 |
+| `ServerScriptService > Server > Arena > ArenaBuilder` | Builds the arena from parts (floor over water, podiums, pads, Gear stands, torches, camera and spot markers) | Step 4 |
+| `ServerScriptService > Server > Arena > ModelFactory` | Builds the placeholder monster, Gear and Rival Bot models from parts | Step 4 |
+| `ReplicatedStorage > Shared > Data > CardModels` | Which model shape each Monster and Gear card uses | Step 4 |
+| `StarterPlayer > StarterPlayerScripts > Client > ArenaView` | Arena camera, clicking 3D models, gold and hover outlines | Step 4 |
 | `ServerStorage > Tests` | Rules unit tests, run automatically in Studio | Step 2 |
 | `StarterPlayer > StarterPlayerScripts > Client` | The one client LocalScript; later holds UI controllers | Step 1, grows later |
 | `StarterGui` | ScreenGuis for HUD, duel board, shop, collection, deck builder | Later steps |
@@ -71,6 +76,7 @@ These were open in the design document. Each one can be changed later.
 ## How later steps plug in
 
 - **Practice duel and board (step 3, done):** `MatchService` holds one match per player against `Bot`. The client sends `DuelRequest { deckId }` to start, then `MatchAction` for each move. After every change the server sends `MatchUpdate` with `Views.forViewer` for the player, the list of legal actions (only when it is the player's move), the last log lines and the Reaction countdown. `DuelBoard` draws that and only ever sends back an action from the legal list, so the UI never decides a rule. The server also runs the Reaction timer (auto Pass when it runs out) and the bot's moves.
+- **3D arena (step 4, done):** after each change `MatchService` also calls `ArenaService.update`, inside a pcall so a 3D problem never stops a duel. `ArenaService` reads only `Views.forViewer(state, nil)` (the spectator view), so the 3D scene never shows a hidden card. Each card on the field becomes a model tagged with `Clasher`, `FieldRef`, `CardId` and `Uid` attributes; the client reads those when you click a model. Arenas sit 600 studs apart starting at X = 1000, and a lobby spawn is built at the world centre if the place has no SpawnLocation. Swap a placeholder for a real model by changing `ModelFactory` (keep a `Root` part at the model's feet).
 - **Later polish:** card art, animations, turn timer, Partner highlight, a proper menu instead of the start screen.
 - **Saving, shop, matchmaking:** each is a new module in `Server > Systems`, plus remotes added to `RemoteList` and types added to `Types`.
 
