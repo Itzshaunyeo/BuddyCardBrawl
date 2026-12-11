@@ -75,6 +75,7 @@ local shotFrom: CFrame? = nil -- camera when the current shot began (for blendin
 local returning: { from: CFrame, start: number }? = nil
 local lastView: any = nil
 local fieldConn: RBXScriptConnection? = nil
+local responding = false -- true while a reaction window waits on you: no shots then
 
 local GOLD = Color3.fromRGB(255, 205, 60)
 
@@ -125,7 +126,13 @@ local function buildEffects()
 	blur.Parent = Lighting
 end
 
+local filmOn = false
+
 local function setFilmMode(on: boolean)
+	if on == filmOn then
+		return
+	end
+	filmOn = on
 	for _, bar in bars do
 		TweenService:Create(bar, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, if on then 0.09 else 0) }):Play()
 	end
@@ -167,9 +174,43 @@ local function ease(x: number): number
 	return x * x * (3 - 2 * x)
 end
 
+-- Moves a camera position in front of anything solid between it and `focus`,
+-- so shots never end up inside a wall, a pillar or another monster. `subject`
+-- (the thing being filmed) is ignored, along with every player's character.
+local function unblocked(focus: Vector3, camPos: Vector3, subject: Instance?): Vector3
+	local ignore: { Instance } = {}
+	if subject then
+		table.insert(ignore, subject)
+	end
+	for _, other in Players:GetPlayers() do
+		if other.Character then
+			table.insert(ignore, other.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local offset = camPos - focus
+	for _ = 1, 6 do
+		params.FilterDescendantsInstances = ignore
+		local hit = Workspace:Raycast(focus, offset, params)
+		if not hit then
+			return camPos
+		end
+		local part = hit.Instance
+		if part:IsA("BasePart") and part.Transparency < 0.9 then
+			-- Stop a little in front of it, but never closer than 3 studs.
+			local distance = math.max(hit.Distance - 1.5, 3)
+			return focus + offset.Unit * distance
+		end
+		table.insert(ignore, part) -- see-through markers and effects do not block the view
+	end
+	return camPos
+end
+
 -- A camera circling `center` at `radius`, from angle a0 to a1 (degrees, 0 = in
 -- front of `facing`), `height` above the centre, slowly pushing in.
-local function orbit(kind: string, duration: number, center: () -> Vector3, facing: CFrame, radius: number, height: number, a0: number, a1: number): Shot
+local function orbit(kind: string, duration: number, center: () -> Vector3, facing: CFrame, radius: number, height: number, a0: number, a1: number, subject: Instance?): Shot
 	return {
 		kind = kind,
 		duration = duration,
@@ -179,9 +220,27 @@ local function orbit(kind: string, duration: number, center: () -> Vector3, faci
 			local r = radius * (1 - 0.12 * k)
 			local c = center()
 			local offset = facing:VectorToWorldSpace(Vector3.new(math.sin(a) * r, height, -math.cos(a) * r))
-			return CFrame.lookAt(c + offset, c), r
+			local camPos = unblocked(c, c + offset, subject)
+			return CFrame.lookAt(camPos, c), (camPos - c).Magnitude
 		end,
 	}
+end
+
+-- The character standing on a Clasher's podium (yours, or the robot).
+local function clasherCharacter(side: number): Instance?
+	local found = arena
+	if not found then
+		return nil
+	end
+	local feet = markerCFrame(`Clasher{side}`)
+	if not feet then
+		return nil
+	end
+	if side == mySide then
+		return player.Character
+	end
+	local robot = found:FindFirstChild("RivalBot")
+	return robot
 end
 
 local function clasherShot(side: number, duration: number, kind: string): Shot?
@@ -191,7 +250,7 @@ local function clasherShot(side: number, duration: number, kind: string): Shot?
 	end
 	return orbit(kind, duration, function()
 		return feet.Position + Vector3.new(0, 3.5, 0)
-	end, feet, 13, 2.5, -55, 55)
+	end, feet, 13, 2.5, -55, 55, clasherCharacter(side))
 end
 
 local function introShots(): { Shot }
@@ -229,7 +288,7 @@ local function summonShot(model: Model): Shot
 			return cf.Position
 		end
 		return facing.Position
-	end, facing, biggest * 0.9 + 7, size.Y * 0.25 + 1.5, -70, 10)
+	end, facing, biggest * 1.15 + 8, size.Y * 0.35 + 2, -70, 10, model)
 end
 
 local function attackShot(attacker: Model, target: Vector3): Shot
@@ -245,13 +304,14 @@ local function attackShot(attacker: Model, target: Vector3): Shot
 		frame = function(_t: number)
 			local look = if attacker.Parent then (attacker:GetBoundingBox()).Position else start
 			local focus = look:Lerp(target, 0.35)
-			return CFrame.lookAt(camPos, focus), (camPos - focus).Magnitude
+			local at = unblocked(focus, camPos, attacker)
+			return CFrame.lookAt(at, focus), (at - focus).Magnitude
 		end,
 	}
 end
 
 local function enqueue(shot: Shot?)
-	if not shot or not cinematicsOn or not active then
+	if not shot or not cinematicsOn or not active or responding then
 		return
 	end
 	table.insert(queue, shot)
@@ -262,7 +322,9 @@ end
 
 local function skipAll()
 	table.clear(queue)
-	if current then
+	-- Glide back even when skipped between two shots (no current shot, but the
+	-- film bars are still up), so the board always comes back.
+	if current or (filmOn and not returning) then
 		current = nil
 		returning = { from = Workspace.CurrentCamera.CFrame, start = os.clock() }
 	end
@@ -330,6 +392,9 @@ local function stepCamera()
 			camera.CFrame = back.from:Lerp(idle, ease(k))
 		end
 		return
+	end
+	if filmOn then
+		setFilmMode(false) -- safety net: never leave the board hidden with no shot playing
 	end
 	camera.CFrame = idle
 end
@@ -469,7 +534,7 @@ function ArenaView.start(pick: (number, string, string?) -> (), hideHud: (boolea
 			return
 		end
 		local isClick = input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
-		if current or #queue > 0 then
+		if current or #queue > 0 or filmOn then
 			-- Any click or Space skips the cinematic.
 			if isClick or input.KeyCode == Enum.KeyCode.Space then
 				skipAll()
@@ -550,9 +615,11 @@ function ArenaView.show(update: any, usableRefs: { string }, attempt: number?)
 		end
 	end
 
-	-- A window for you to respond to: finish the current shot but drop the rest.
-	if update.waitingOn == mySide and view.window then
-		table.clear(queue)
+	-- A window for you to respond to has a timer, so cut straight back to the
+	-- normal view with the board showing, and hold any new shots until it closes.
+	responding = update.waitingOn == mySide and view.window ~= nil
+	if responding then
+		skipAll()
 	end
 	reactTo(view)
 	refreshOutlines()
