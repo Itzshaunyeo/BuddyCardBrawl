@@ -33,6 +33,7 @@ local Bot = require(Rules:WaitForChild("Bot")) :: any
 local Rng = require(Rules:WaitForChild("Rng")) :: any
 
 local Net = require(script.Parent:WaitForChild("Net")) :: any
+local ArenaService = require(script.Parent:WaitForChild("ArenaService")) :: any
 
 local MatchService = {}
 
@@ -192,6 +193,11 @@ function afterChange(match: Match, message: string?)
 	end
 
 	send(match, message)
+	-- The 3D arena follows along. pcall: a 3D problem must never stop the duel.
+	local ok, err = pcall(ArenaService.update, match.player, state)
+	if not ok then
+		warn(`[BuddyCardBrawl] Arena update failed: {err}`)
+	end
 
 	if not state.result and Engine.waitingOn(state) == BOT then
 		task.delay(Config.Practice.BotThinkSeconds, botStep, match, version)
@@ -220,6 +226,10 @@ local function startDuel(player: Player, deckId: string)
 		botActionsThisTurn = 0,
 	}
 	matches[player] = match
+	local ok, err = pcall(ArenaService.startDuel, player, state, Config.Practice.BotName)
+	if not ok then
+		warn(`[BuddyCardBrawl] Could not build the 3D arena: {err}`)
+	end
 	print(`[BuddyCardBrawl] {player.Name} started a practice duel ({deckId} vs {botDeckId}, seed {seed})`)
 	afterChange(match, "Duel started! Keep your hand or redraw it once.")
 end

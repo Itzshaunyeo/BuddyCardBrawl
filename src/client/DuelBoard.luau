@@ -13,18 +13,29 @@
 	  - "Next phase" moves your turn on. "Pass" skips a Reaction window.
 	  - Gold outline = something you can use right now.
 
+	  - The duel plays out in the 3D arena behind the board: click a monster
+	    or Gear there to act with it, just like clicking its card.
+	  - "Show cards" brings back the flat field rows; "Hide board" (or the H
+	    key) hides the board so you can look at the arena.
+	  - The camera plays short cinematic shots (duel start, summons, attacks,
+	    new turns). Click or press Space to skip one; "Cinematic camera" turns
+	    them off. See ArenaView.
+
 	The whole screen is built by code, so there is nothing to set up in
 	StarterGui. Everything is rebuilt from each update the server sends.
 ]]
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CardDatabase = require(Shared:WaitForChild("Data"):WaitForChild("CardDatabase")) :: any
 local StarterDecks = require(Shared:WaitForChild("Data"):WaitForChild("StarterDecks")) :: any
+
+local ArenaView = require(script.Parent:WaitForChild("ArenaView")) :: any
 
 local DuelBoard = {}
 
@@ -496,8 +507,8 @@ end
 
 -- Building the screen once -------------------------------------------------------------------------
 
-local function buildFieldRow(parent: Instance, name: string, y: number): { [string]: Frame }
-	local row = frame(parent, name, UDim2.fromScale(0, y), UDim2.fromScale(1, 0.25), COLORS.background)
+local function buildFieldRow(parent: Instance, name: string, y: number, height: number): { [string]: Frame }
+	local row = frame(parent, name, UDim2.fromScale(0, y), UDim2.fromScale(1, height), COLORS.background)
 	row.BackgroundTransparency = 1
 	local slots = {}
 	local refs = { "Left", "Center", "Right", "Gear" }
@@ -505,6 +516,7 @@ local function buildFieldRow(parent: Instance, name: string, y: number): { [stri
 		local width = if ref == "Gear" then 0.17 else 0.2
 		local x = 0.04 + (i - 1) * 0.235
 		local slot = frame(row, ref, UDim2.fromScale(x, 0.02), UDim2.fromScale(width, 0.96), COLORS.slot)
+		slot.BackgroundTransparency = 0.35
 		corner(slot, 8)
 		stroke(slot, COLORS.panelLight, 1)
 		local tag = label(slot, "SlotName", ref, UDim2.fromScale(0, 0.4), UDim2.fromScale(1, 0.2), 16)
@@ -516,6 +528,7 @@ end
 
 local function infoBar(parent: Instance, name: string, y: number, height: number): TextLabel
 	local bar = frame(parent, name, UDim2.fromScale(0.02, y), UDim2.fromScale(0.96, height), COLORS.panel)
+	bar.BackgroundTransparency = 0.25
 	corner(bar, 8)
 	local text = label(bar, "Text", "", UDim2.fromScale(0.01, 0.1), UDim2.fromScale(0.98, 0.8), 18)
 	text.TextXAlignment = Enum.TextXAlignment.Left
@@ -637,7 +650,9 @@ local function build()
 		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 	end)
 
+	-- See-through, so the 3D arena shows behind the board.
 	local root = frame(gui, "Root", UDim2.fromScale(0, 0), UDim2.fromScale(1, 1), COLORS.background)
+	root.BackgroundTransparency = 1
 	-- Keep the board below Roblox's top bar buttons (menu, chat).
 	local topInset = GuiService:GetGuiInset()
 	local rootPad = Instance.new("UIPadding")
@@ -646,11 +661,39 @@ local function build()
 
 	-- Left: the board (78% of the width)
 	local board = frame(root, "Board", UDim2.fromScale(0, 0), UDim2.fromScale(0.78, 1), COLORS.background)
-	ui.oppInfo = infoBar(board, "OpponentInfo", 0.01, 0.06)
-	ui.oppSlots = buildFieldRow(board, "OpponentField", 0.08)
+	board.BackgroundTransparency = 1
+	ui.board = board
+	ui.oppInfo = infoBar(board, "OpponentInfo", 0.01, 0.05)
+
+	-- The flat field rows. Hidden by default because the 3D arena shows the
+	-- field; "Show cards" brings them back on top of the arena.
+	local cardView = frame(board, "CardView", UDim2.fromScale(0, 0.07), UDim2.fromScale(1, 0.56), COLORS.background)
+	cardView.BackgroundTransparency = 1
+	cardView.Visible = false
+	ui.cardView = cardView
+	ui.oppSlots = buildFieldRow(cardView, "OpponentField", 0, 0.47)
+	ui.mySlots = buildFieldRow(cardView, "MyField", 0.52, 0.47)
+
+	-- Two small switches at the top right of the board.
+	ui.cardsButton = button(board, "ShowCards", "Show cards", UDim2.fromScale(0.83, 0.07), UDim2.fromScale(0.15, 0.045), function()
+		cardView.Visible = not cardView.Visible
+		ui.cardsButton.Text = if cardView.Visible then "Hide cards" else "Show cards"
+	end)
+	ui.cardsButton.BackgroundColor3 = COLORS.panelLight
+	ui.hideButton = button(board, "HideBoard", "Hide board (H)", UDim2.fromScale(0.83, 0.122), UDim2.fromScale(0.15, 0.045), function()
+		DuelBoard.setBoardHidden(true)
+	end)
+	ui.hideButton.BackgroundColor3 = COLORS.panelLight
+	ui.cinematicButton = button(board, "Cinematic", "Cinematic camera: On", UDim2.fromScale(0.83, 0.174), UDim2.fromScale(0.15, 0.045), function()
+		local on = not ArenaView.cinematicsEnabled()
+		ArenaView.setCinematics(on)
+		ui.cinematicButton.Text = if on then "Cinematic camera: On" else "Cinematic camera: Off"
+	end)
+	ui.cinematicButton.BackgroundColor3 = COLORS.panelLight
 
 	-- Middle strip: phases, status, buttons
-	local middle = frame(board, "Middle", UDim2.fromScale(0.02, 0.34), UDim2.fromScale(0.96, 0.11), COLORS.panel)
+	local middle = frame(board, "Middle", UDim2.fromScale(0.02, 0.635), UDim2.fromScale(0.96, 0.1), COLORS.panel)
+	middle.BackgroundTransparency = 0.15
 	corner(middle, 8)
 	local track = frame(middle, "PhaseTrack", UDim2.fromScale(0.01, 0.06), UDim2.fromScale(0.6, 0.36), COLORS.panel)
 	local trackLayout = Instance.new("UIListLayout")
@@ -699,14 +742,14 @@ local function build()
 	end)
 	ui.concedeButton.BackgroundColor3 = COLORS.bad
 
-	ui.mySlots = buildFieldRow(board, "MyField", 0.46)
-	ui.myInfo = infoBar(board, "MyInfo", 0.715, 0.055)
+	ui.myInfo = infoBar(board, "MyInfo", 0.74, 0.045)
 
 	local hand = Instance.new("ScrollingFrame")
 	hand.Name = "Hand"
-	hand.Position = UDim2.fromScale(0.02, 0.78)
-	hand.Size = UDim2.fromScale(0.96, 0.21)
+	hand.Position = UDim2.fromScale(0.02, 0.79)
+	hand.Size = UDim2.fromScale(0.96, 0.2)
 	hand.BackgroundColor3 = COLORS.panel
+	hand.BackgroundTransparency = 0.3
 	hand.BorderSizePixel = 0
 	hand.ScrollingDirection = Enum.ScrollingDirection.X
 	hand.ScrollBarThickness = 6
@@ -728,6 +771,8 @@ local function build()
 
 	-- Right: card details and the duel log
 	local side = frame(root, "Side", UDim2.fromScale(0.785, 0.01), UDim2.fromScale(0.205, 0.98), COLORS.panel)
+	side.BackgroundTransparency = 0.2
+	ui.side = side
 	corner(side, 8)
 	ui.detailName = label(side, "DetailName", "", UDim2.fromScale(0.05, 0.01), UDim2.fromScale(0.9, 0.05), 22)
 	ui.detailName.Font = Enum.Font.GothamBold
@@ -744,9 +789,40 @@ local function build()
 	ui.log.TextSize = 14
 	ui.log.ClipsDescendants = true
 
+	-- Shown only while the board is hidden.
+	ui.showButton = button(root, "ShowBoard", "Show board (H)", UDim2.fromScale(0.83, 0.02), UDim2.fromScale(0.15, 0.05), function()
+		DuelBoard.setBoardHidden(false)
+	end)
+	ui.showButton.Visible = false
+
 	buildOverlays(root)
 	buildStartScreen(root)
 	showDetail(nil)
+end
+
+-- The board is hidden when you hide it (H) or while a cinematic camera shot plays.
+local hiddenByYou = false
+local hiddenByCamera = false
+
+local function applyBoardVisibility()
+	local hidden = hiddenByYou or hiddenByCamera
+	ui.board.Visible = not hidden
+	ui.side.Visible = not hidden
+	ui.showButton.Visible = hiddenByYou and not hiddenByCamera
+	if hidden then
+		closeMenu()
+	end
+end
+
+-- Hides everything but the arena (and any open pop-up), or brings the board back.
+function DuelBoard.setBoardHidden(hidden: boolean)
+	hiddenByYou = hidden
+	applyBoardVisibility()
+end
+
+local function setHiddenByCamera(hidden: boolean)
+	hiddenByCamera = hidden
+	applyBoardVisibility()
 end
 
 -- Drawing an update --------------------------------------------------------------------------------
@@ -767,6 +843,26 @@ local function actionsFor(predicate: (any) -> boolean): { any }
 	return list
 end
 
+-- What you can do with your own card at a field spot ("Left", "Center", "Right", "Gear").
+local function fieldOptions(ref: string): { any }
+	return actionsFor(function(action)
+		if action.slot == ref and (action.type == "Dismiss" or action.type == "Shift") then
+			return true
+		end
+		return action.type == "DeclareAttack" and table.find(action.attackers, ref) ~= nil
+	end)
+end
+
+-- Gold outline only for attacks; Dismiss/Shift are always there in Main.
+local function canAttackWith(ref: string): boolean
+	for _, action in fieldOptions(ref) do
+		if action.type == "DeclareAttack" then
+			return true
+		end
+	end
+	return false
+end
+
 local function drawField(slots: { [string]: Frame }, playerView: any, mine: boolean)
 	for ref, slot in slots do
 		for _, child in slot:GetChildren() do
@@ -779,18 +875,8 @@ local function drawField(slots: { [string]: Frame }, playerView: any, mine: bool
 			local onClick = nil
 			local usable = false
 			if mine then
-				local options = actionsFor(function(action)
-					if action.slot == ref and (action.type == "Dismiss" or action.type == "Shift") then
-						return true
-					end
-					return action.type == "DeclareAttack" and table.find(action.attackers, ref) ~= nil
-				end)
-				-- Gold outline only for attacks; Dismiss/Shift are always there in Main.
-				for _, action in options do
-					if action.type == "DeclareAttack" then
-						usable = true
-					end
-				end
+				local options = fieldOptions(ref)
+				usable = canAttackWith(ref)
 				if #options > 0 then
 					onClick = function()
 						local def = cardDef(info.cardId)
@@ -885,6 +971,15 @@ local function render()
 		messageClearAt = os.clock() + 4
 	end
 
+	-- The 3D arena: outline the models that can attack right now.
+	local usableRefs = {}
+	for _, ref in { "Left", "Center", "Right", "Gear" } do
+		if cardAt(me, ref) and canAttackWith(ref) then
+			table.insert(usableRefs, ref)
+		end
+	end
+	ArenaView.show(latest, usableRefs)
+
 	-- Game over
 	if view.result then
 		local won = view.result.winner == you
@@ -943,9 +1038,36 @@ local function statusText(): string
 	return table.concat(lines, "\n")
 end
 
+-- A monster or Gear was clicked in the 3D arena: same as clicking its card.
+local function pickFromArena(side: number, ref: string, _cardId: string?)
+	if not latest or hiddenByCamera then
+		return
+	end
+	local view = latest.view
+	local playerView = view.players[side]
+	local info = playerView and cardAt(playerView, ref)
+	if not info then
+		return
+	end
+	showDetail(info.cardId, info)
+	if side == view.you then
+		local options = fieldOptions(ref)
+		if #options > 0 then
+			local def = cardDef(info.cardId)
+			openMenu(if def then def.name else ref, options)
+		end
+	end
+end
+
 function DuelBoard.start(remoteFolder: Folder)
 	remotes = remoteFolder
 	build()
+	ArenaView.start(pickFromArena, setHiddenByCamera)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.H and latest and not ui.startScreen.Visible then
+			DuelBoard.setBoardHidden(not hiddenByYou)
+		end
+	end)
 	local update = remotes:WaitForChild("MatchUpdate") :: RemoteEvent
 	update.OnClientEvent:Connect(function(payload)
 		latest = payload
