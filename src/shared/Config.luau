@@ -61,12 +61,19 @@ local Config = {
 	MaxEffectsPerAction = 100, -- stops endless trigger loops
 	MaxActionsPerMatch = 5000, -- a match that runs longer than this ends in a draw
 
+	-- Practice duels against the bot (the visible duel board) ----------------
+	Practice = table.freeze({
+		BotThinkSeconds = 0.9, -- pause before each bot move so you can follow it
+		BotMaxActionsPerTurn = 40, -- safety: after this many moves in one turn the bot just moves on
+		BotName = "Rival Bot",
+	}),
+
 	-- Debug -----------------------------------------------------------------
 	Debug = table.freeze({
 		-- In Studio only: run the rules unit tests when you press Play and print the results.
 		RunRulesTestsInStudio = true,
 		-- In Studio only: play one AI-free sample duel between the starter decks and print the log.
-		RunSampleDuelInStudio = true,
+		RunSampleDuelInStudio = false,
 	}),
 }
 

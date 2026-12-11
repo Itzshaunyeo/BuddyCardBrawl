@@ -19,7 +19,9 @@ export type RemoteSpec = {
 }
 
 local RemoteList: { RemoteSpec } = {
-	-- A Clasher's duel action (call a monster, attack, pass, ...). Used from step 3 on.
+	-- Start a practice duel against the bot (payload: { deckId = "EmberWildsStarter" }).
+	{ name = "DuelRequest", direction = "ClientToServer", maxPerSecond = 2 },
+	-- A Clasher's duel action (call a monster, attack, pass, ...).
 	{ name = "MatchAction", direction = "ClientToServer", maxPerSecond = 10 },
 	-- The server sends each viewer only what they may see (see Rules > Views).
 	{ name = "MatchUpdate", direction = "ServerToClient" },
