@@ -37,6 +37,7 @@ local function loadModules(): { [string]: any }
 		Engine = require(Rules:WaitForChild("Engine")) :: any,
 		Legal = require(Rules:WaitForChild("Legal")) :: any,
 		Views = require(Rules:WaitForChild("Views")) :: any,
+		Bot = require(Rules:WaitForChild("Bot")) :: any,
 		simulationGames = 10, -- fewer than in Lune so Play starts quickly
 	}
 end

@@ -66,28 +66,38 @@ Do **not** create `ReplicatedStorage > Remotes`. The server creates it when the 
 | `Views` | ModuleScript | ReplicatedStorage > Shared > Rules | `src/shared/Rules/Views.luau` |
 | `DeckRules` | ModuleScript | ReplicatedStorage > Shared > Rules | `src/shared/Rules/DeckRules.luau` |
 | `Rng` | ModuleScript | ReplicatedStorage > Shared > Rules | `src/shared/Rules/Rng.luau` |
+| `Bot` | ModuleScript | ReplicatedStorage > Shared > Rules | `src/shared/Rules/Bot.luau` |
+| `MatchService` | ModuleScript | ServerScriptService > Server > Systems | `src/server/Systems/MatchService.luau` |
+| `DuelBoard` | ModuleScript | StarterPlayer > StarterPlayerScripts > Client (inside the `Client` LocalScript) | `src/client/DuelBoard.luau` |
 | `TestKit` | ModuleScript | ServerStorage > Tests | `tests/specs/TestKit.luau` |
 | `Helpers` | ModuleScript | ServerStorage > Tests | `tests/specs/Helpers.luau` |
-| `Setup.spec`, `Field.spec`, `Combat.spec`, `Reactions.spec`, `Finisher.spec`, `Effects.spec`, `Views.spec`, `Data.spec`, `DeckRules.spec`, `Rng.spec`, `Simulation.spec` | ModuleScript (one each) | ServerStorage > Tests | `tests/specs/<same name>.luau` |
+| `Setup.spec`, `Field.spec`, `Combat.spec`, `Reactions.spec`, `Finisher.spec`, `Effects.spec`, `Views.spec`, `Data.spec`, `DeckRules.spec`, `Rng.spec`, `Simulation.spec`, `Bot.spec` | ModuleScript (one each) | ServerStorage > Tests | `tests/specs/<same name>.luau` |
 
 A ModuleScript named `Setup.spec` has a dot in its name. That is on purpose: the test runner looks for names that end in `.spec`.
 
 ## What you should see
 
-Press **Play** and open **View > Output**. Type `[BuddyCardBrawl]` in the Output filter box. You should see four lines:
+Press **Play**. The duel board fills the screen:
+
+1. Pick a starter deck (Ember Wilds or Iron Citadel). The Rival Bot gets the other one.
+2. Keep your opening hand, or redraw it once.
+3. On your turn, use **Next phase** to move through Charge Up, Main, Attack and Finale. In each phase, cards you can use right now have a **gold outline**. Click one and a menu lists what you can do with it (for example "Call to Left" or "Attack Rival Bot directly").
+4. When the bot attacks, a **Reaction window** opens with an 8 second countdown. Click a gold Reaction in your hand, or press **Pass**.
+5. The right side shows the card you last clicked and the duel log.
+6. When someone reaches 0 Life the result appears, with **Play again**.
+
+Open **View > Output** and type `[BuddyCardBrawl]` in the filter box. You should see lines like these:
 
 ```
-[BuddyCardBrawl] Rules tests: 68 passed, 0 failed (about 3s)
-[BuddyCardBrawl] Sample duel (seed ...): Clasher N reached 0 Life after N turns. Last moves:
-[BuddyCardBrawl] Server started (2 systems: Net, StudioChecks)
-[BuddyCardBrawl] Client ready: 60 cards loaded, 3 remotes found
+[BuddyCardBrawl] Server started (3 systems: MatchService, Net, StudioChecks)
+[BuddyCardBrawl] Client ready: 60 cards loaded, 4 remotes found
+[BuddyCardBrawl] Rules tests: 69 passed, 0 failed (about 4s)
+[BuddyCardBrawl] Sheep started a practice duel (EmberWildsStarter vs IronCitadelStarter, seed ...)
 ```
-
-The sample duel is two bots making random legal moves. It only shows that a whole duel can run from start to finish; it is not a balance test.
 
 If a line says `FAIL` or anything appears in red, copy the full red line into the chat.
 
-To stop the tests running on every Play, set `RunRulesTestsInStudio` and `RunSampleDuelInStudio` to `false` in `ReplicatedStorage > Shared > Config`. They never run in a live game.
+To stop the tests running on every Play, set `RunRulesTestsInStudio` to `false` in `ReplicatedStorage > Shared > Config`. `RunSampleDuelInStudio` (a bot-vs-bot duel printed to Output) is now off by default, since you can play a real duel on screen. They never run in a live game. The bot's speed is `Practice > BotThinkSeconds` in the same Config.
 
 ## Trying the rules yourself in the Command Bar
 

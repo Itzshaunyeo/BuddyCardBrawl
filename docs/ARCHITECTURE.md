@@ -32,6 +32,9 @@ The server owns everything that matters: every duel, every shuffle, every coin a
 | `ReplicatedStorage > Remotes` | RemoteEvents, created by the server at startup | Step 1 |
 | `ServerScriptService > Server` | The one server Script; loads `Systems` | Step 1 |
 | `ServerScriptService > Server > Systems` | One ModuleScript per server feature (Net, StudioChecks; later MatchService, PlayerData, Shop, Matchmaking...) | Step 1, grows later |
+| `ReplicatedStorage > Shared > Rules > Bot` | The practice opponent: picks from `Legal.actions` with a few simple habits | Step 3 |
+| `ServerScriptService > Server > Systems > MatchService` | Runs practice duels (player vs bot), checks every action, sends each update | Step 3 |
+| `StarterPlayer > StarterPlayerScripts > Client > DuelBoard` | The on-screen duel board, built by code | Step 3 |
 | `ServerStorage > Tests` | Rules unit tests, run automatically in Studio | Step 2 |
 | `StarterPlayer > StarterPlayerScripts > Client` | The one client LocalScript; later holds UI controllers | Step 1, grows later |
 | `StarterGui` | ScreenGuis for HUD, duel board, shop, collection, deck builder | Later steps |
@@ -67,8 +70,8 @@ These were open in the design document. Each one can be changed later.
 
 ## How later steps plug in
 
-- **AI duel (step 3):** an AI picks from `Legal.actions(state, clasher)` and scores the options. A MatchService system holds match states and wires `MatchAction` / `MatchUpdate` through `Net`.
-- **Duel UI (step 4):** client controllers render `Views.forViewer` snapshots and send actions. The UI never decides a rule.
+- **Practice duel and board (step 3, done):** `MatchService` holds one match per player against `Bot`. The client sends `DuelRequest { deckId }` to start, then `MatchAction` for each move. After every change the server sends `MatchUpdate` with `Views.forViewer` for the player, the list of legal actions (only when it is the player's move), the last log lines and the Reaction countdown. `DuelBoard` draws that and only ever sends back an action from the legal list, so the UI never decides a rule. The server also runs the Reaction timer (auto Pass when it runs out) and the bot's moves.
+- **Later polish:** card art, animations, turn timer, Partner highlight, a proper menu instead of the start screen.
 - **Saving, shop, matchmaking:** each is a new module in `Server > Systems`, plus remotes added to `RemoteList` and types added to `Types`.
 
 ## Testing

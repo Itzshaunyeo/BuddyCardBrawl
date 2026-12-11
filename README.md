@@ -8,7 +8,8 @@ A multiplayer 1v1 trading card game on Roblox. In the city of Neo Arcadia, Clash
 |---|---|---|
 | 1 | Project setup: Rojo layout, config module, remotes, bootstrap scripts | Done |
 | 2 | Rules engine, effect system, starter cards (Ember Wilds, Iron Citadel, Generic), 2 starter decks | Done |
-| 3+ | AI duel, duel UI, saving, collection, shop, multiplayer, progression | Not started |
+| 3 | Visible duel board: play a practice duel against the Rival Bot | Done |
+| 4+ | Card art and animation, saving, collection, shop, multiplayer, progression | Not started |
 
 ## Start here
 

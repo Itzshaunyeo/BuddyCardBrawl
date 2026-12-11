@@ -19,6 +19,7 @@ local M = {
 	Engine = require("../../src/shared/Rules/Engine"),
 	Legal = require("../../src/shared/Rules/Legal"),
 	Views = require("../../src/shared/Rules/Views"),
+	Bot = require("../../src/shared/Rules/Bot"),
 	simulationGames = tonumber(process.env.SIM_GAMES) or 200,
 }
 local _ = shared
@@ -36,6 +37,7 @@ local specs = {
 	{ name = "Effects", fn = require("../specs/Effects.spec") },
 	{ name = "Views", fn = require("../specs/Views.spec") },
 	{ name = "Simulation", fn = require("../specs/Simulation.spec") },
+	{ name = "Bot", fn = require("../specs/Bot.spec") },
 }
 
 local started = os.clock()
