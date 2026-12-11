@@ -17,6 +17,9 @@
 	    or Gear there to act with it, just like clicking its card.
 	  - "Show cards" brings back the flat field rows; "Hide board" (or the H
 	    key) hides the board so you can look at the arena.
+	  - The camera plays short cinematic shots (duel start, summons, attacks,
+	    new turns). Click or press Space to skip one; "Cinematic camera" turns
+	    them off. See ArenaView.
 
 	The whole screen is built by code, so there is nothing to set up in
 	StarterGui. Everything is rebuilt from each update the server sends.
@@ -681,6 +684,12 @@ local function build()
 		DuelBoard.setBoardHidden(true)
 	end)
 	ui.hideButton.BackgroundColor3 = COLORS.panelLight
+	ui.cinematicButton = button(board, "Cinematic", "Cinematic camera: On", UDim2.fromScale(0.83, 0.174), UDim2.fromScale(0.15, 0.045), function()
+		local on = not ArenaView.cinematicsEnabled()
+		ArenaView.setCinematics(on)
+		ui.cinematicButton.Text = if on then "Cinematic camera: On" else "Cinematic camera: Off"
+	end)
+	ui.cinematicButton.BackgroundColor3 = COLORS.panelLight
 
 	-- Middle strip: phases, status, buttons
 	local middle = frame(board, "Middle", UDim2.fromScale(0.02, 0.635), UDim2.fromScale(0.96, 0.1), COLORS.panel)
@@ -791,14 +800,29 @@ local function build()
 	showDetail(nil)
 end
 
--- Hides everything but the arena (and any open pop-up), or brings the board back.
-function DuelBoard.setBoardHidden(hidden: boolean)
+-- The board is hidden when you hide it (H) or while a cinematic camera shot plays.
+local hiddenByYou = false
+local hiddenByCamera = false
+
+local function applyBoardVisibility()
+	local hidden = hiddenByYou or hiddenByCamera
 	ui.board.Visible = not hidden
 	ui.side.Visible = not hidden
-	ui.showButton.Visible = hidden
+	ui.showButton.Visible = hiddenByYou and not hiddenByCamera
 	if hidden then
 		closeMenu()
 	end
+end
+
+-- Hides everything but the arena (and any open pop-up), or brings the board back.
+function DuelBoard.setBoardHidden(hidden: boolean)
+	hiddenByYou = hidden
+	applyBoardVisibility()
+end
+
+local function setHiddenByCamera(hidden: boolean)
+	hiddenByCamera = hidden
+	applyBoardVisibility()
 end
 
 -- Drawing an update --------------------------------------------------------------------------------
@@ -954,7 +978,7 @@ local function render()
 			table.insert(usableRefs, ref)
 		end
 	end
-	ArenaView.show(you, usableRefs)
+	ArenaView.show(latest, usableRefs)
 
 	-- Game over
 	if view.result then
@@ -1016,7 +1040,7 @@ end
 
 -- A monster or Gear was clicked in the 3D arena: same as clicking its card.
 local function pickFromArena(side: number, ref: string, _cardId: string?)
-	if not latest or not ui.board.Visible then
+	if not latest or hiddenByCamera then
 		return
 	end
 	local view = latest.view
@@ -1038,10 +1062,10 @@ end
 function DuelBoard.start(remoteFolder: Folder)
 	remotes = remoteFolder
 	build()
-	ArenaView.start(pickFromArena)
+	ArenaView.start(pickFromArena, setHiddenByCamera)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		if not processed and input.KeyCode == Enum.KeyCode.H and latest and not ui.startScreen.Visible then
-			DuelBoard.setBoardHidden(ui.board.Visible)
+			DuelBoard.setBoardHidden(not hiddenByYou)
 		end
 	end)
 	local update = remotes:WaitForChild("MatchUpdate") :: RemoteEvent

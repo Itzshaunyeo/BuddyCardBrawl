@@ -527,6 +527,7 @@ local function buildLobby()
 end
 
 function ArenaService.init()
+	ArenaBuilder.setupLighting(game:GetService("Lighting"))
 	arenasFolder = Instance.new("Folder")
 	arenasFolder.Name = "Arenas"
 	arenasFolder.Parent = Workspace
